@@ -22,6 +22,8 @@ from lark_oapi.ws.model import *
 from lark_oapi.ws.pb.google.protobuf.internal.containers import RepeatedCompositeFieldContainer
 from lark_oapi.ws.pb.pbbp2_pb2 import Frame
 
+from lark_oapi.ws.const import YZC_QA_URL, CUSTOM_HEADER
+
 try:
     loop = asyncio.get_event_loop()
 except RuntimeError:
@@ -148,8 +150,20 @@ class Client(object):
             q = parse_qs(u.query)
             conn_id = q[DEVICE_ID][0]
             service_id = q[SERVICE_ID][0]
-
-            conn = await websockets.connect(conn_url)
+            
+            # conn = await websockets.connect(conn_url)
+            # 示例
+            # "wss://msg-frontier.feishu.cn/ws/v2?fpid=493&aid=552564&device_id=7621026563337276602&access_key=xxx"
+            # 走统一接出，改url为统一接出地址，统一接出中转会用header透传原url参数
+            result = parse_ws_url(conn_url)
+            host, full_path = result["host"], result["full_path"]
+            conn = await websockets.connect(YZC_QA_URL + full_path, extra_headers={
+                "Host": host,
+                # "Upgrade": "websocket",
+                # "Connection": "Upgrade",
+                "scheme": "https",
+            })
+            
             self._conn = conn
             self._conn_url = conn_url
             self._conn_id = conn_id
@@ -180,17 +194,32 @@ class Client(object):
     def _get_conn_url(self) -> str:
         if Strings.is_empty(self._app_id) or Strings.is_empty(self._app_secret):
             raise ClientException(NO_CREDENTIAL, "app_id or app_secret is null")
-
+                
+        # response = requests.post(
+        #     self._domain + GEN_ENDPOINT_URI,
+        #     headers={
+        #         "locale": "zh",
+        #     },
+        #     json={
+        #         "AppID": self._app_id,
+        #         "AppSecret": self._app_secret,
+        #     },
+        # )
+        
+        # 统一接出透传原url参数，改为请求统一接出地址获取ws连接地址，统一接出中转会用header透传原url参数
         response = requests.post(
-            self._domain + GEN_ENDPOINT_URI,
+            YZC_QA_URL + GEN_ENDPOINT_URI,
             headers={
                 "locale": "zh",
+                "Host": self._domain,
+                "scheme": "https",
             },
             json={
                 "AppID": self._app_id,
                 "AppSecret": self._app_secret,
-            },
-        )
+            }
+        )   
+        
         if response.status_code != http.HTTPStatus.OK:
             raise ServerException(response.status_code, "system busy")
 
@@ -364,3 +393,20 @@ class Client(object):
             log += f' [conn_id={self._conn_id}]'
 
         return log
+
+
+def parse_ws_url(url: str):
+    parsed = urlparse(url)
+    
+    host = parsed.hostname
+    path = parsed.path
+    query = parsed.query
+    
+    return {
+        "host": host,
+        "path": path,
+        "query": query,
+        "full_path": path + ("?" + query if query else "")
+    }
+
+

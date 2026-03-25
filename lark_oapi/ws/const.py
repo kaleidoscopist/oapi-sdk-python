@@ -21,3 +21,7 @@ HEADER_BIZ_RT = "biz_rt"
 HEADER_HANDSHAKE_STATUS = "handshake-status"
 HEADER_HANDSHAKE_MSG = "handshake-msg"
 HEADER_HANDSHAKE_AUTH_ERRCODE = "handshake-autherrcode"
+
+
+# 统一接出地址
+YZC_QA_URL = "proxy-static-qa.s.qima-inc.com"

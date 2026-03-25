@@ -22,7 +22,7 @@ from lark_oapi.ws.model import *
 from lark_oapi.ws.pb.google.protobuf.internal.containers import RepeatedCompositeFieldContainer
 from lark_oapi.ws.pb.pbbp2_pb2 import Frame
 
-from lark_oapi.ws.const import YZC_QA_URL, CUSTOM_HEADER
+from lark_oapi.ws.const import YZC_QA_URL
 
 try:
     loop = asyncio.get_event_loop()
